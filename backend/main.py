@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from config import SERVER_IP
 from database import engine, Base, get_db
 import models
+import whoami
 
 Base.metadata.create_all(bind=engine)   # creates the tables if missing
 
@@ -42,3 +43,4 @@ def health(db: Session = Depends(get_db)):
     return ok({"hostname": socket.gethostname(),
                "ip": SERVER_IP,
                "database": db_ok})
+app.include_router(whoami.router)
