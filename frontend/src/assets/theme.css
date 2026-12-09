@@ -1,0 +1,79 @@
+:root {
+  --bg: #0b0f1a;  --panel: #151b2e;  --text: #e8ecf5;
+  --cyan: #38fedc; --red: #ff3b3b;  --yellow: #f5d742;
+  --grey: #6b7390; --green: #4ade80;
+}
+body { background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; margin: 0; }
+nav { background: var(--panel); padding: 12px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+nav a { color: var(--cyan); text-decoration: none; }
+nav a.router-link-active { border-bottom: 2px solid var(--cyan); }
+.card { background: var(--panel); border-radius: 12px; padding: 20px; margin: 20px auto; max-width: 480px; }
+input { width: 100%; padding: 10px; margin: 6px 0 12px; border-radius: 8px;
+        border: 1px solid var(--grey); background: var(--bg); color: var(--text); box-sizing: border-box; }
+button { background: var(--cyan); color: var(--bg); border: 0; padding: 10px 16px;
+         border-radius: 8px; font-weight: 700; cursor: pointer; }
+button:disabled { background: var(--grey); cursor: not-allowed; }
+button.danger { background: var(--red); color: #fff; }
+button.emergency { background: var(--yellow); }
+.badge-lab { color: var(--green); }  .badge-ghost { color: var(--grey); }
+.error { color: var(--red); }  .secret { border: 2px dashed var(--red); padding: 10px; }
+/* Center the page content both ways */
+html, body, #app { height: 100%; }
+#app { display: flex; flex-direction: column; }
+main { flex: 1; display: flex; justify-content: center; align-items: center; padding: 20px; }
+main .card { width: 100%; max-width: 480px; margin: 0; }
+/* ---------- FUN LAYER ---------- */
+
+/* Space background with soft color glows */
+body {
+  background:
+    radial-gradient(circle at 20% 15%, rgba(56, 254, 220, 0.10), transparent 40%),
+    radial-gradient(circle at 80% 85%, rgba(255, 59, 59, 0.08), transparent 40%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* Twinkling stars (a layer behind everything) */
+body::before {
+  content: "";
+  position: fixed; inset: 0; z-index: -1;
+  background-image:
+    radial-gradient(2px 2px at 10% 20%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 30% 70%, #fff, transparent),
+    radial-gradient(2px 2px at 55% 35%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 75% 60%, #fff, transparent),
+    radial-gradient(2px 2px at 90% 15%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 45% 90%, #fff, transparent);
+  animation: twinkle 4s ease-in-out infinite alternate;
+}
+@keyframes twinkle { from { opacity: 0.25; } to { opacity: 0.9; } }
+
+/* Glowing card that pops in */
+.card {
+  border: 1px solid rgba(56, 254, 220, 0.25);
+  box-shadow: 0 0 25px rgba(56, 254, 220, 0.12);
+  animation: pop 0.35s ease-out;
+}
+@keyframes pop { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
+
+/* Bouncy buttons */
+button { transition: transform 0.12s, box-shadow 0.12s; }
+button:hover:not(:disabled) { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 14px var(--cyan); }
+button.danger:hover:not(:disabled) { box-shadow: 0 0 14px var(--red); }
+button.emergency { animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 18px var(--yellow); } }
+
+/* Inputs glow when you type */
+input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+
+/* Floating astronaut */
+.float { display: inline-block; animation: float 3s ease-in-out infinite; font-size: 2.2rem; }
+@keyframes float { 50% { transform: translateY(-10px) rotate(8deg); } }
+
+/* Small helper text */
+.tagline { color: var(--grey); font-style: italic; margin-top: -6px; }
+
+/* Respect people who don't want animation */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
