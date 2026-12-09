@@ -22,3 +22,58 @@ html, body, #app { height: 100%; }
 #app { display: flex; flex-direction: column; }
 main { flex: 1; display: flex; justify-content: center; align-items: center; padding: 20px; }
 main .card { width: 100%; max-width: 480px; margin: 0; }
+/* ---------- FUN LAYER ---------- */
+
+/* Space background with soft color glows */
+body {
+  background:
+    radial-gradient(circle at 20% 15%, rgba(56, 254, 220, 0.10), transparent 40%),
+    radial-gradient(circle at 80% 85%, rgba(255, 59, 59, 0.08), transparent 40%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* Twinkling stars (a layer behind everything) */
+body::before {
+  content: "";
+  position: fixed; inset: 0; z-index: -1;
+  background-image:
+    radial-gradient(2px 2px at 10% 20%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 30% 70%, #fff, transparent),
+    radial-gradient(2px 2px at 55% 35%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 75% 60%, #fff, transparent),
+    radial-gradient(2px 2px at 90% 15%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 45% 90%, #fff, transparent);
+  animation: twinkle 4s ease-in-out infinite alternate;
+}
+@keyframes twinkle { from { opacity: 0.25; } to { opacity: 0.9; } }
+
+/* Glowing card that pops in */
+.card {
+  border: 1px solid rgba(56, 254, 220, 0.25);
+  box-shadow: 0 0 25px rgba(56, 254, 220, 0.12);
+  animation: pop 0.35s ease-out;
+}
+@keyframes pop { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
+
+/* Bouncy buttons */
+button { transition: transform 0.12s, box-shadow 0.12s; }
+button:hover:not(:disabled) { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 14px var(--cyan); }
+button.danger:hover:not(:disabled) { box-shadow: 0 0 14px var(--red); }
+button.emergency { animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 18px var(--yellow); } }
+
+/* Inputs glow when you type */
+input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+
+/* Floating astronaut */
+.float { display: inline-block; animation: float 3s ease-in-out infinite; font-size: 2.2rem; }
+@keyframes float { 50% { transform: translateY(-10px) rotate(8deg); } }
+
+/* Small helper text */
+.tagline { color: var(--grey); font-style: italic; margin-top: -6px; }
+
+/* Respect people who don't want animation */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

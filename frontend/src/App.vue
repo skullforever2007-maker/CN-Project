@@ -7,7 +7,7 @@ async function doLogout() { await logout(); router.push('/login') }
 
 <template>
   <nav>
-    <strong>🚀 Campus Sabotage</strong>
+  <strong>🚀 Campus <span style="color:var(--red)">Sabotage</span></strong>
     <template v-if="auth.user">
       <RouterLink to="/records">Crew list</RouterLink>
       <RouterLink to="/join">Join lobby</RouterLink>
