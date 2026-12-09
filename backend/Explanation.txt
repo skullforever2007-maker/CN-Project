@@ -1,0 +1,113 @@
+### **Main analogy**
+
+taking this analogy for my understanding  **members-only Among Us game club**.
+
+People want to join the club, create accounts, log in, play games, and complete tasks. To make this possible, we need a reception desk, a records room, membership forms, security, and a login system.
+
+Our backend is basically the management system that runs this club.
+
+## **1. Part 1 – Building the club (Backend foundation)**
+
+| File               | Club analogy                    | Actual purpose                                                      |
+| ------------------ | ------------------------------- | ------------------------------------------------------------------- |
+| `main.py`          | Reception desk                  | Receives HTTP requests and sends responses.                         |
+| `database.py`      | Librarian managing records room | Connects Python to PostgreSQL and manages/closes database sessions. |
+| `models.py`        | Blank forms/templates           | Defines the structure of database tables and their fields.          |
+| `config.py`        | Secret settings manager         | Loads configuration and secrets from `.env`.                        |
+| `.env.example`     | Empty instruction sheet         | Shows required environment variables without actual secrets.        |
+| `requirements.txt` | Shopping list                   | Contains Python packages required to run the project.               |
+
+### **Three database models (Three types of forms)**
+
+- **User:** Stores email, hashed password and login role (`user` or `admin`).
+- **Record:** Stores player nickname, encrypted phone, encrypted game role and alive status.
+- **Task:** Stores tasks, assigned player and completion status.
+
+### **Other important features**
+
+- `/health`**:** Checks whether the server is running and potentially whether the database is reachable.
+- **Standard response format:** Every response follows the same structure: `success`, `data`, `error`.
+- **Error handlers:** Handle invalid requests and return appropriate HTTP status codes, such as `400 Bad Request`.
+
+## **2. Part 2 – Security at the club entrance**
+
+Analogy: Checking whether someone is standing inside the club or accessing it from outside.
+
+- **LOCAL:** Request comes from the same computer.
+- **REMOTE:** Request comes from another computer.
+- `/whoami`**:** Endpoint that identifies the request's origin.
+
+Note: We still need to inspect the code to confirm whether Part 2 has been implemented. The previously examined main.py did not contain `/whoami`.
+
+## **3. Part 3 – Membership and login system**
+
+Analogy: Creating a proper membership system and giving members identity passes.
+
+| Feature  | Club analogy                   | Actual purpose                                           |
+| -------- | ------------------------------ | -------------------------------------------------------- |
+| Register | Joining the club               | Creates a new user account.                              |
+| bcrypt   | Secure fingerprint of password | Hashes passwords before storing them.                    |
+| Login    | Showing identity at entrance   | Verifies email and password.                             |
+| JWT      | Signed membership pass         | Creates a token to prove authenticated identity.         |
+| Cookie   | Pocket where pass is kept      | Browser stores and sends the token with requests.        |
+| Roles    | Member/manager permissions     | Controls what users and admins can access.               |
+| Logout   | Removing the membership pass   | Clears the authentication cookie/token from the browser. |
+
+## **4. Important distinction: Two types of roles**
+
+Our club has two separate questions:
+
+| Login role                  | Game role                           |
+| --------------------------- | ----------------------------------- |
+| `user`                      | `crewmate`                          |
+| `admin`                     | `impostor`                          |
+| Controls system permissions | Controls the player's game identity |
+
+An admin can be a crewmate, and a normal user can be an impostor. These roles are independent.
+
+## **5. Overall project workflow**
+
+When a player registers:
+
+1. Player sends registration details.
+2. `main.py` receives the request.
+3. Application uses the `User` model from `models.py` to structure the information.
+4. `database.py` provides database access.
+5. PostgreSQL stores the user's information.
+6. `main.py` sends a response back to the player.
+
+**three main ideas:**
+
+- Part 1: Build the club and its basic infrastructure.
+- Part 2: Identify where requests are coming from.
+- Part 3: Implement registration, login, authentication and authorization.
+
+
+//------------------------------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
+//----------------------------------EXPLAINATION OF TASK #3 --------------------------------
+//------------------------------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
+
+Register
+Login
+Check who is logged in (/me)
+Logout
+Change password
+Admin-only page
+
+
+Register → Login → get pass → show pass on each protected request → Logout
+
+401 means "log in first". 403 means "you're logged in, but not allowed
+
+//------------------------------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
+//----------------------------------EXPLAINATION OF TASK #4 --------------------------------
+//------------------------------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
+
+Save and read player records
+Encrypt the phone number
+Collect screenshots (evidence)
+Answer the 5 report questions
