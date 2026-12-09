@@ -1,0 +1,24 @@
+:root {
+  --bg: #0b0f1a;  --panel: #151b2e;  --text: #e8ecf5;
+  --cyan: #38fedc; --red: #ff3b3b;  --yellow: #f5d742;
+  --grey: #6b7390; --green: #4ade80;
+}
+body { background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; margin: 0; }
+nav { background: var(--panel); padding: 12px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+nav a { color: var(--cyan); text-decoration: none; }
+nav a.router-link-active { border-bottom: 2px solid var(--cyan); }
+.card { background: var(--panel); border-radius: 12px; padding: 20px; margin: 20px auto; max-width: 480px; }
+input { width: 100%; padding: 10px; margin: 6px 0 12px; border-radius: 8px;
+        border: 1px solid var(--grey); background: var(--bg); color: var(--text); box-sizing: border-box; }
+button { background: var(--cyan); color: var(--bg); border: 0; padding: 10px 16px;
+         border-radius: 8px; font-weight: 700; cursor: pointer; }
+button:disabled { background: var(--grey); cursor: not-allowed; }
+button.danger { background: var(--red); color: #fff; }
+button.emergency { background: var(--yellow); }
+.badge-lab { color: var(--green); }  .badge-ghost { color: var(--grey); }
+.error { color: var(--red); }  .secret { border: 2px dashed var(--red); padding: 10px; }
+/* Center the page content both ways */
+html, body, #app { height: 100%; }
+#app { display: flex; flex-direction: column; }
+main { flex: 1; display: flex; justify-content: center; align-items: center; padding: 20px; }
+main .card { width: 100%; max-width: 480px; margin: 0; }
