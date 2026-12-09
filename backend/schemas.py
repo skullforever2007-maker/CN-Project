@@ -30,3 +30,4 @@ class PasswordIn(BaseModel):
 class RecordIn(BaseModel):
     nickname: str = Field(min_length=1, max_length=30)
     phone: str = Field(pattern=r"^\+?\d{10,15}$")   # 10-15 digits
+    lab_seat: str = Field(min_length=1, max_length=20)   # NEW

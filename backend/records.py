@@ -17,7 +17,8 @@ def reply(data=None):
 
 def show(r):                                  # unlock phone for the reply
     return {"id": r.id, "nickname": r.nickname,
-            "phone": locker.decrypt(r.phone_encrypted.encode()).decode()}
+            "phone": locker.decrypt(r.phone_encrypted.encode()).decode(),
+            "lab_seat": r.lab_seat}
 
 def lock(phone):
     return locker.encrypt(phone.encode()).decode()
@@ -28,7 +29,8 @@ def create(data: RecordIn, user: User = Depends(current_user),
     if db.query(Record).filter(Record.user_id == user.id).first():
         raise HTTPException(400, "You already have a card")
     r = Record(user_id=user.id, nickname=data.nickname,
-               phone_encrypted=lock(data.phone))
+               phone_encrypted=lock(data.phone),
+               lab_seat=data.lab_seat)
     db.add(r)
     db.commit()
     return reply(show(r))
@@ -48,6 +50,7 @@ def update(data: RecordIn, user: User = Depends(current_user),
         raise HTTPException(404, "No card found")
     r.nickname = data.nickname
     r.phone_encrypted = lock(data.phone)
+    r.lab_seat = data.lab_seat
     db.commit()
     return reply(show(r))
 
