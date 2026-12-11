@@ -17,6 +17,7 @@ class Record(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     nickname = Column(String, nullable=False)
     phone_encrypted = Column(String, nullable=False)       # typed by the player, Fernet-encrypted
+    lab_seat = Column(String, nullable=False, default="")  # NEW: third form field
     game_role_encrypted = Column(String, nullable=True)    # crewmate/impostor, set by admin, Fernet-encrypted
     is_alive = Column(Boolean, nullable=False, default=True)
 
