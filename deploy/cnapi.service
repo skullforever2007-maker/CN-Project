@@ -1,0 +1,13 @@
+[Unit]
+Description=CN Project API (gunicorn + uvicorn)
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+User=leeno-meeno
+WorkingDirectory=/home/leeno-meeno/CN-Project/backend
+ExecStart=/home/leeno-meeno/CN-Project/backend/venv/bin/gunicorn main:app -k uvicorn.workers.UvicornWorker -w 2 -b 192.168.27.20:8000 --access-logfile -
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
