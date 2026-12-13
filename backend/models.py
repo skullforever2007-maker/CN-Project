@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, String, Boolean, ForeignKey
+from datetime import datetime, timezone
+from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, DateTime
 from database import Base
 
 
@@ -9,6 +10,14 @@ class User(Base):
     password_hash = Column(String, nullable=False)
     role = Column(String, nullable=False, default="user")  # login role: user / admin
 
+class Event(Base):
+    """Meetings, sabotages and round starts that players can see."""
+    __tablename__ = "events"
+    id = Column(Integer, primary_key=True)
+    kind = Column(String, nullable=False)          # meeting / sabotage / round / eliminated
+    message = Column(String, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False,
+                        default=lambda: datetime.now(timezone.utc))
 
 class Record(Base):
     """One player card per user."""

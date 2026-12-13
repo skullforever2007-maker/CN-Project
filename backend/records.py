@@ -16,9 +16,13 @@ def reply(data=None):
     return {"success": True, "data": data, "error": None}
 
 def show(r):                                  # unlock phone for the reply
+    role = (locker.decrypt(r.game_role_encrypted.encode()).decode()
+            if r.game_role_encrypted else None)
     return {"id": r.id, "nickname": r.nickname,
             "phone": locker.decrypt(r.phone_encrypted.encode()).decode(),
-            "lab_seat": r.lab_seat}
+            "lab_seat": r.lab_seat,
+            "is_alive": r.is_alive,
+            "game_role": role}
 
 def lock(phone):
     return locker.encrypt(phone.encode()).decode()
