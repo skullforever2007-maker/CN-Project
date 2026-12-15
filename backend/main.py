@@ -6,8 +6,6 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-from game import router as game_router
-app.include_router(game_router)
 from config import SERVER_IP
 from database import engine, Base, get_db
 import models
@@ -56,3 +54,6 @@ app.include_router(admin_router)
 
 from records import router as records_router
 app.include_router(records_router)
+
+from game import router as game_router
+app.include_router(game_router)
