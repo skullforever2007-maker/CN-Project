@@ -36,3 +36,12 @@ npm run dev
 ```sh
 npm run build
 ```
+
+<!-- What we are doing: Creating a dedicated FastAPI router with endpoints to call a meeting, fetch live meeting status, cast a vote, and resolve/tally votes automatically or via Game Master override.
+Why & Benefit:
+
+Enforces fairness: Verifies the voter is alive and hasn't voted yet.
+
+Handles ties & skips cleanly: If "Skip" gets the most votes—or if two players tie for the highest count—nobody is ejected, preventing unfair random eliminations.
+
+Auto-closes: Automatically tallies and ends the meeting the instant the last living player submits their vote, so nobody sits waiting. -->

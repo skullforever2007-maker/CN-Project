@@ -6,6 +6,8 @@ import ChangePasswordView from '../views/ChangePasswordView.vue'
 import JoinView from '../views/JoinView.vue'
 import RecordsView from '../views/RecordsView.vue'
 
+import MeetingView from '../views/MeetingView.vue'
+
 const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -15,6 +17,7 @@ const router = createRouter({
     { path: '/change-password', component: ChangePasswordView, meta: { requiresAuth: true } },
     { path: '/join', component: JoinView, meta: { requiresAuth: true } },
     { path: '/records', component: RecordsView, meta: { requiresAuth: true } },
+    { path: '/meeting', name: 'meeting', component: MeetingView },
   ],
 })
 
@@ -24,3 +27,4 @@ router.beforeEach(async (to) => {
 })
 
 export default router
+
