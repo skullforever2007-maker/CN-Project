@@ -77,3 +77,31 @@ input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 8px var(
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+/* game screens */
+.stack { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 480px; }
+.stack .card { max-width: none; }
+.row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.done { color: var(--green); }
+.event { border-left: 3px solid var(--cyan); padding-left: 10px; margin: 8px 0; }
+.event.sabotage { border-color: var(--red); }
+.event.meeting { border-color: var(--yellow); }
+.event.eliminated { border-color: var(--grey); }
+select { width: 100%; padding: 10px; margin: 6px 0 12px; border-radius: 8px;
+         border: 1px solid var(--grey); background: var(--bg); color: var(--text); }
+
+/* desktop layout */
+.stack { max-width: 920px; }
+.row { margin: 6px 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 100%; }
+.grid2 .card { max-width: none; }
+.col { display: flex; flex-direction: column; gap: 16px; }
+.big-role { font-size: 2rem; margin: 8px 0; }
+@media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+
+/* quiet logout */
+button.logout, button.logout:hover:not(:disabled) { transform: none; box-shadow: none; }
+button.logout { margin-left: auto; background: transparent; color: var(--grey); border: 1px solid transparent;
+                box-shadow: none; font-weight: 400; font-size: 0.85rem; padding: 6px 10px; }
+button.logout:hover { color: var(--red); border-color: var(--grey); background: transparent; }
+/* start pages at the top instead of vertically centered */
+main { align-items: flex-start; }
