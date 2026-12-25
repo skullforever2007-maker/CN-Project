@@ -11,6 +11,7 @@ async function doLogout() { await logout(); router.push('/login') }
     <template v-if="auth.user">
       <RouterLink to="/records">Crew list</RouterLink>
       <RouterLink to="/join">Join lobby</RouterLink>
+      <RouterLink to="/meeting">Meeting</RouterLink>
       <RouterLink to="/change-password">Change password</RouterLink>
       <button @click="doLogout">Logout ({{ auth.user.email }})</button>
     </template>

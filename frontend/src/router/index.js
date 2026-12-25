@@ -18,6 +18,7 @@ const router = createRouter({
     { path: '/join', component: JoinView, meta: { requiresAuth: true } },
     { path: '/records', component: RecordsView, meta: { requiresAuth: true } },
     { path: '/meeting', name: 'meeting', component: MeetingView },
+    
   ],
 })
 
