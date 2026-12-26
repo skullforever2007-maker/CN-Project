@@ -57,3 +57,6 @@ app.include_router(records_router)
 
 from game import router as game_router
 app.include_router(game_router)
+
+import meeting
+app.include_router(meeting.router)

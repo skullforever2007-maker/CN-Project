@@ -37,3 +37,23 @@ class Task(Base):
     title = Column(String, nullable=False)
     assigned_to = Column(Integer, ForeignKey("users.id"), nullable=True)
     done = Column(Boolean, nullable=False, default=False)
+
+class Meeting(Base):
+    __tablename__ = "meetings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    called_by_id = Column(Integer, ForeignKey("records.id"), nullable=False)
+    reason = Column(String, default="Emergency Meeting")
+    status = Column(String, default="active")  # "active" or "closed"
+    ejected_player_id = Column(Integer, ForeignKey("records.id"), nullable=True)
+    outcome_summary = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class Vote(Base):
+    __tablename__ = "votes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    meeting_id = Column(Integer, ForeignKey("meetings.id"), nullable=False)
+    voter_id = Column(Integer, ForeignKey("records.id"), nullable=False)
+    target_id = Column(Integer, ForeignKey("records.id"), nullable=True)  # None = Skip Vote
