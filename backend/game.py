@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from admin import admin_only
 from auth import current_user
 from database import get_db
-from models import Record, Task, User, Event
+from models import Record, Task, User, Event, Meeting, Vote
 from network import get_client_ip, in_lab
 from records import lock
 
@@ -50,19 +50,6 @@ def finish_task(task_id: int, user: User = Depends(current_user),
     return reply({"id": t.id, "title": t.title, "done": t.done})
 
 
-@router.post("/meeting")                       # lab gate
-def meeting(request: Request, user: User = Depends(current_user),
-            db: Session = Depends(get_db)):
-    if not in_lab(get_client_ip(request)):
-        raise HTTPException(403, "Emergency meetings are only allowed in the lab")
-    card = db.query(Record).filter(Record.user_id == user.id).first()
-    if card and not card.is_alive:
-        raise HTTPException(403, "Eliminated players cannot call a meeting")
-    who = card.nickname if card else user.email
-    add_event(db, "meeting", f"Emergency meeting called by {who}")
-    return reply({"message": f"Emergency meeting called by {who}"})
-
-
 @router.get("/events")                         # latest news for the player screen
 def events(user: User = Depends(current_user), db: Session = Depends(get_db)):
     rows = db.query(Event).order_by(Event.id.desc()).limit(10).all()
@@ -83,27 +70,18 @@ def create_task(data: TaskIn, admin: User = Depends(admin_only),
     return reply({"id": t.id, "title": t.title, "assigned_to": t.assigned_to})
 
 
-@router.post("/admin/eliminate/{record_id}")
-def eliminate(record_id: int, admin: User = Depends(admin_only),
-              db: Session = Depends(get_db)):
-    r = db.get(Record, record_id)
-    if not r:
-        raise HTTPException(404, "No card found")
-    r.is_alive = False
-    db.commit()
-    add_event(db, "eliminated", f"{r.nickname} was eliminated")
-    return reply({"id": r.id, "nickname": r.nickname, "is_alive": r.is_alive})
-
-
 @router.post("/admin/assign-roles")            # start a round
 def assign_roles(admin: User = Depends(admin_only), db: Session = Depends(get_db)):
-    cards = db.query(Record).all()
-    if len(cards) < 2:
-        raise HTTPException(400, "Need at least 2 players")
+    cards = db.query(Record).join(User, User.id == Record.user_id).filter(User.role != "admin").all()
+    if len(cards) < 3:
+        raise HTTPException(400, "Need at least 3 players")
     impostors = set(c.id for c in random.sample(cards, max(1, len(cards) // 4)))
     for c in cards:
         c.game_role_encrypted = lock("impostor" if c.id in impostors else "crewmate")
         c.is_alive = True
+    db.query(Task).delete()
+    db.query(Vote).delete()
+    db.query(Meeting).delete()
     db.commit()
     add_event(db, "round", "A new round has started. Check your role card!")
     return reply({"players": len(cards), "impostors": len(impostors)})

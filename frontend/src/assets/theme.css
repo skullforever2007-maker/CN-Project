@@ -105,3 +105,6 @@ button.logout { margin-left: auto; background: transparent; color: var(--grey); 
 button.logout:hover { color: var(--red); border-color: var(--grey); background: transparent; }
 /* start pages at the top instead of vertically centered */
 main { align-items: flex-start; }
+
+.grid2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.grid2 .card { min-width: 0; max-width: 100%; }

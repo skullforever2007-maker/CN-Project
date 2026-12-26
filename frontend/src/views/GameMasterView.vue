@@ -28,10 +28,6 @@ async function startRound() {
     await load()
   } catch (e) { say(e.status === 400 ? String(e.error) : errorText(e), false) }
 }
-async function eliminate(c) {
-  try { await api(`/admin/eliminate/${c.id}`, { method: 'POST' }); say(`${c.nickname} eliminated.`); await load() }
-  catch (e) { say(errorText(e), false) }
-}
 async function createTask() {
   try {
     await api('/admin/tasks', { method: 'POST',
@@ -54,19 +50,17 @@ async function sabotage() {
     <div class="card">
       <h2>🎮 Game Master</h2>
       <button @click="startRound">Start round and assign roles</button>
-      <p><small>Roles are assigned at random and stored encrypted. Everyone is revived.</small></p>
+      <p><small>Roles are assigned at random and stored encrypted. Everyone is revived and old tasks are cleared, so create tasks after starting.</small></p>
     </div>
 
     <div class="grid2">
       <div class="card">
         <h3>Players</h3>
         <p v-if="!cards.length">No player cards yet.</p>
-        <div v-for="c in cards" :key="c.id" class="row">
+        <div v-for="c in cards.filter(c => users.some(u => u.role !== 'admin') && c.game_role)" :key="c.id" class="row">
           <span :class="{ 'badge-ghost': !c.is_alive }">
             {{ c.nickname }} · {{ c.game_role || 'no role' }} {{ c.is_alive ? '' : '👻' }}
           </span>
-          <button v-if="c.is_alive" class="danger" @click="eliminate(c)">Eliminate</button>
-          <button v-else @click="revive(c)">Revive</button>
         </div>
       </div>
 

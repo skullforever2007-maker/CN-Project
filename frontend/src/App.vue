@@ -19,7 +19,6 @@ async function doLogout() { await logout(); router.push('/login') }
         <RouterLink to="/tasks">Tasks</RouterLink>
         <RouterLink to="/emergency">🚨 Emergency</RouterLink>
       </template>
-      <RouterLink to="/meeting">Voting</RouterLink>
       <RouterLink to="/change-password">Change password</RouterLink>
       <button class="logout" @click="doLogout">Logout ({{ auth.user.email }})</button>
     </template>

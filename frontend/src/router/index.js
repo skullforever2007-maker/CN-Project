@@ -10,7 +10,6 @@ import TasksView from '../views/TasksView.vue'
 import EmergencyView from '../views/EmergencyView.vue'
 import GameMasterView from '../views/GameMasterView.vue'
 
-import MeetingView from '../views/MeetingView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -21,7 +20,7 @@ const router = createRouter({
     { path: '/change-password', component: ChangePasswordView, meta: { requiresAuth: true } },
     { path: '/join', component: JoinView, meta: { requiresAuth: true, noAdmin: true } },
     { path: '/records', component: RecordsView, meta: { requiresAuth: true } },
-    { path: '/meeting', name: 'meeting', component: MeetingView, meta: { requiresAuth: true } },
+    { path: '/meeting', redirect: '/emergency' },
     
     { path: '/player', component: PlayerView, meta: { requiresAuth: true, noAdmin: true } },
     { path: '/tasks', component: TasksView, meta: { requiresAuth: true, noAdmin: true } },

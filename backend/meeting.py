@@ -1,167 +1,159 @@
+import os
 from collections import Counter
-from fastapi import APIRouter, Depends, HTTPException
+from datetime import datetime, timezone
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from auth import current_user
 from database import get_db
-from models import Record, Meeting, Vote, Event
+from models import Record, Meeting, Vote, Event, Task, User
+from network import get_client_ip, in_lab
+from records import show
 
 router = APIRouter(prefix="/api/v1/meeting", tags=["meeting"])
+VOTE_SECONDS = 90
 
 
-class CallMeetingRequest(BaseModel):
-    caller_id: int  # Record.id of the player calling the meeting
-    reason: str = "Emergency Meeting"
+class VoteIn(BaseModel):
+    target_id: int | None = None          # None = skip
 
 
-class CastVoteRequest(BaseModel):
-    voter_id: int          # Record.id of the voter
-    target_id: int | None = None  # Record.id of suspect, or None for Skip Vote
+def reply(data=None):
+    return {"success": True, "data": data, "error": None}
 
 
-def _resolve_meeting(db: Session, meeting: Meeting):
-    """Tallies votes, ejects the player with a strict plurality, logs an Event, and closes."""
-    votes = db.query(Vote).filter(Vote.meeting_id == meeting.id).all()
-    if not votes:
-        meeting.status = "closed"
-        meeting.outcome_summary = "No votes cast. Nobody was ejected."
-        db.add(Event(kind="meeting", message=meeting.outcome_summary))
-        db.commit()
+def players(db):                          # in this round; never the Game Master
+    rows = db.query(Record).join(User, User.id == Record.user_id).filter(
+        User.role != "admin", Record.game_role_encrypted.isnot(None)).order_by(Record.id).all()
+    return [(r, show(r)["game_role"]) for r in rows]
+
+
+def winner(db):
+    ps = players(db)
+    if not ps:
+        return None
+    bad = sum(r.is_alive for r, role in ps if role == "impostor")
+    good = sum(r.is_alive for r, role in ps if role == "crewmate")
+    if bad == 0:
+        return "crewmates"
+    if bad >= good:
+        return "impostors"
+    ids = [r.user_id for r, role in ps if role == "crewmate"]
+    tasks = db.query(Task).filter(Task.assigned_to.in_(ids)).all()
+    return "crewmates" if tasks and all(t.done for t in tasks) else None
+
+
+def seconds_left(m):
+    start = m.created_at
+    if start.tzinfo is None:
+        start = start.replace(tzinfo=timezone.utc)
+    return max(0, VOTE_SECONDS - int((datetime.now(timezone.utc) - start).total_seconds()))
+
+
+def settle(db):                           # close the meeting when all voted or time is up
+    m = db.query(Meeting).filter(Meeting.status == "active").first()
+    if not m:
         return
-
-    tally = Counter(v.target_id if v.target_id is not None else "skip" for v in votes)
-    most_common = tally.most_common()
-    top_choice, top_count = most_common[0]
-    is_tie = len(most_common) > 1 and most_common[1][1] == top_count
-
-    if is_tie or top_choice == "skip":
-        meeting.ejected_player_id = None
-        meeting.outcome_summary = (
-            "Vote tied! Nobody was ejected." if is_tie else "Skipped vote. Nobody was ejected."
-        )
-        db.add(Event(kind="meeting", message=meeting.outcome_summary))
+    living = {r.id for r, _ in players(db) if r.is_alive}
+    votes = db.query(Vote).filter(Vote.meeting_id == m.id).all()
+    if seconds_left(m) and not living <= {v.voter_id for v in votes}:
+        return
+    top = Counter(v.target_id for v in votes).most_common(2)
+    out = None
+    if top and top[0][0] is not None and (len(top) == 1 or top[0][1] > top[1][1]):
+        out = db.get(Record, top[0][0])
+    if out:
+        out.is_alive = False
+        m.ejected_player_id = out.id
+        role = show(out)["game_role"]
+        m.outcome_summary = f"{out.nickname} was ejected. They were {'an impostor' if role == 'impostor' else 'a crewmate'}."
     else:
-        ejected = db.query(Record).filter(Record.id == top_choice).first()
-        if ejected:
-            ejected.is_alive = False
-            meeting.ejected_player_id = ejected.id
-            meeting.outcome_summary = f"{ejected.nickname} was ejected ({top_count} votes)."
-            db.add(Event(kind="eliminated", message=meeting.outcome_summary))
-
-    meeting.status = "closed"
+        m.outcome_summary = "Nobody was ejected (skip, tie or no votes)."
+    m.status = "closed"
+    db.add(Event(kind="meeting", message=m.outcome_summary))
     db.commit()
 
 
-@router.get("/active")
-def get_active_or_latest_meeting(db: Session = Depends(get_db)):
-    meeting = db.query(Meeting).order_by(Meeting.id.desc()).first()
-    living_players = db.query(Record).filter(Record.is_alive == True).all()
-    all_players = db.query(Record).all()
+def living_me(db, user):
+    for r, role in players(db):
+        if r.user_id == user.id:          # identity comes from the login cookie
+            if not r.is_alive:
+                raise HTTPException(403, "Ghosts cannot do that")
+            if winner(db):
+                raise HTTPException(400, "The game is over")
+            return r, role
+    raise HTTPException(403, "You are not in this round")
 
-    players_payload = [
-        {"id": r.id, "nickname": r.nickname, "lab_seat": r.lab_seat, "is_alive": r.is_alive}
-        for r in all_players
-    ]
 
-    if not meeting:
-        return {
-            "success": True,
-            "data": {"meeting": None, "players": players_payload},
-        }
+def active(db):
+    return db.query(Meeting).filter(Meeting.status == "active").first()
 
-    votes = db.query(Vote).filter(Vote.meeting_id == meeting.id).all()
-    voted_ids = [v.voter_id for v in votes]
 
-    tally_breakdown = []
-    if meeting.status == "closed":
-        counts = Counter(v.target_id for v in votes)
-        for target_id, count in counts.items():
-            if target_id is None:
-                tally_breakdown.append({"nickname": "Skip Vote", "votes": count})
-            else:
-                r = db.query(Record).filter(Record.id == target_id).first()
-                tally_breakdown.append({
-                    "nickname": r.nickname if r else f"Player {target_id}",
-                    "votes": count,
-                })
+def allowed_here(request):
+    return os.getenv("ALLOW_ANYWHERE") == "1" or in_lab(get_client_ip(request))
 
-    return {
-        "success": True,
-        "data": {
-            "meeting": {
-                "id": meeting.id,
-                "status": meeting.status,
-                "reason": meeting.reason,
-                "outcome_summary": meeting.outcome_summary,
-                "votes_cast": len(votes),
-                "total_living": len(living_players),
-                "voted_player_ids": voted_ids,
-                "tally": tally_breakdown,
-            },
-            "players": players_payload,
-        },
-    }
+
+@router.get("/state")
+def state(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    settle(db)
+    ps = players(db)
+    mine = next(((r, role) for r, role in ps if r.user_id == user.id), None)
+    last = db.query(Meeting).order_by(Meeting.id.desc()).first()
+    m = active(db)
+    voted = [v.voter_id for v in db.query(Vote).filter(Vote.meeting_id == m.id)] if m else []
+    over = winner(db)
+    return reply({
+        "me": {"id": mine[0].id, "role": mine[1], "alive": mine[0].is_alive} if mine else None,
+        "players": [{"id": r.id, "nickname": r.nickname, "seat": r.lab_seat, "alive": r.is_alive,
+                     "role": role if over else None} for r, role in ps],
+        "meeting": {"voted": voted, "seconds_left": seconds_left(m)} if m else None,
+        "last_result": last.outcome_summary if last else None,
+        "winner": over,
+        "in_lab": allowed_here(request),
+    })
 
 
 @router.post("/call")
-def call_emergency_meeting(payload: CallMeetingRequest, db: Session = Depends(get_db)):
-    existing = db.query(Meeting).filter(Meeting.status == "active").first()
-    if existing:
-        raise HTTPException(status_code=400, detail="An emergency meeting is already in progress.")
-
-    caller = db.query(Record).filter(Record.id == payload.caller_id).first()
-    if not caller or not caller.is_alive:
-        raise HTTPException(status_code=403, detail="Only living players with a crew card can call a meeting.")
-
-    new_meeting = Meeting(called_by_id=caller.id, reason=payload.reason, status="active")
-    db.add(new_meeting)
-    db.add(Event(kind="meeting", message=f"{caller.nickname} called an emergency meeting!"))
+def call(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    settle(db)
+    me, _ = living_me(db, user)
+    if not allowed_here(request):
+        raise HTTPException(403, "Meetings can only be called from the lab")
+    if active(db):
+        raise HTTPException(400, "A meeting is already running")
+    db.add(Meeting(called_by_id=me.id, status="active"))
+    db.add(Event(kind="meeting", message=f"{me.nickname} called an emergency meeting!"))
     db.commit()
-    db.refresh(new_meeting)
-
-    return {"success": True, "data": {"meeting_id": new_meeting.id, "status": "active"}}
+    return reply()
 
 
-@router.post("/{meeting_id}/vote")
-def cast_vote(meeting_id: int, payload: CastVoteRequest, db: Session = Depends(get_db)):
-    meeting = db.query(Meeting).filter(Meeting.id == meeting_id).first()
-    if not meeting or meeting.status != "active":
-        raise HTTPException(status_code=400, detail="This meeting is not active.")
-
-    voter = db.query(Record).filter(Record.id == payload.voter_id).first()
-    if not voter or not voter.is_alive:
-        raise HTTPException(status_code=403, detail="Eliminated players cannot vote.")
-
-    already_voted = (
-        db.query(Vote)
-        .filter(Vote.meeting_id == meeting_id, Vote.voter_id == payload.voter_id)
-        .first()
-    )
-    if already_voted:
-        raise HTTPException(status_code=400, detail="You have already cast your vote.")
-
-    if payload.target_id is not None:
-        target = db.query(Record).filter(Record.id == payload.target_id).first()
-        if not target or not target.is_alive:
-            raise HTTPException(status_code=400, detail="Cannot vote for an eliminated or invalid player.")
-
-    db.add(Vote(meeting_id=meeting_id, voter_id=payload.voter_id, target_id=payload.target_id))
+@router.post("/vote")
+def vote(data: VoteIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    settle(db)
+    me, _ = living_me(db, user)
+    m = active(db)
+    if not m:
+        raise HTTPException(400, "No meeting is running")
+    if db.query(Vote).filter(Vote.meeting_id == m.id, Vote.voter_id == me.id).first():
+        raise HTTPException(400, "You already voted")
+    if data.target_id is not None and data.target_id not in [r.id for r, _ in players(db) if r.is_alive]:
+        raise HTTPException(400, "Invalid player")
+    db.add(Vote(meeting_id=m.id, voter_id=me.id, target_id=data.target_id))
     db.commit()
-
-    living_count = db.query(Record).filter(Record.is_alive == True).count()
-    vote_count = db.query(Vote).filter(Vote.meeting_id == meeting_id).count()
-
-    if vote_count >= living_count:
-        _resolve_meeting(db, meeting)
-
-    return {"success": True, "data": {"votes_cast": vote_count, "total_living": living_count}}
+    settle(db)
+    return reply()
 
 
-@router.post("/{meeting_id}/force-close")
-def force_close_meeting(meeting_id: int, db: Session = Depends(get_db)):
-    meeting = db.query(Meeting).filter(Meeting.id == meeting_id).first()
-    if not meeting or meeting.status != "active":
-        raise HTTPException(status_code=400, detail="Meeting is not active.")
-
-    _resolve_meeting(db, meeting)
-    return {"success": True, "data": {"outcome": meeting.outcome_summary}}
+@router.post("/kill/{record_id}")
+def kill(record_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    settle(db)
+    _, role = living_me(db, user)
+    if role != "impostor" or active(db):
+        raise HTTPException(403, "You cannot kill right now")
+    target = next((r for r, x in players(db) if r.id == record_id and x == "crewmate" and r.is_alive), None)
+    if not target:
+        raise HTTPException(400, "Invalid target")
+    target.is_alive = False               # silent: the others must find out
+    db.commit()
+    return reply()
